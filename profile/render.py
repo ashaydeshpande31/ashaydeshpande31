@@ -500,6 +500,9 @@ def level(count, mx):
 def make_avatar_image(data, size=240):
     """Returns a PIL image (RGB). Falls back to a clearly generic gradient with initials."""
     from PIL import Image, ImageDraw, ImageFont
+    mine = ROOT / "avatar.jpg"  # your own photo wins over the GitHub avatar
+    if mine.exists():
+        return Image.open(mine).convert("RGB").resize((size, size), Image.LANCZOS), False
     if data["avatar"]:
         try:
             return Image.open(io.BytesIO(data["avatar"])).convert("RGB").resize((size, size), Image.LANCZOS), False
@@ -1669,7 +1672,7 @@ def main():
     print("fonts:", FONT_SOURCES_USED)
 
 
-CARDS = [card_header, card_photo, card_about, card_stack, card_stats, card_languages, card_streak, card_tetris, card_activity, card_trophies, card_achievements, card_cp, cards_misc]
+CARDS = [card_header, card_about, card_stack, card_stats, card_languages, card_streak, card_tetris, card_activity, card_trophies, card_achievements, card_cp, cards_misc]
 
 if __name__ == "__main__":
     main()
