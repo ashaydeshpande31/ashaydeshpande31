@@ -4,7 +4,7 @@
 
 <br />
 
-<img src="https://komarev.com/ghpvc/?username=ashaydeshpande31&label=PROFILE%20VIEWS&color=FF8A3D&style=for-the-badge" alt="Profile views" />
+<img src="https://komarev.com/ghpvc/?username=ashaydeshpande31&label=PROFILE%20VIEWS&color=D9A441&style=for-the-badge" alt="Profile views" />
 
 </div>
 

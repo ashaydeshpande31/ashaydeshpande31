@@ -32,11 +32,11 @@ LINKEDIN = "https://www.linkedin.com/in/ashay-deshpande-554683387"
 
 # Tools shown on the three 3D rings (slug must exist in icons.json). 12 per ring.
 STACK = [
-    ("// frontend", "#FF8A3D", ["html5", "css", "javascript", "typescript", "react", "vite",
+    ("// frontend", "#D9A441", ["html5", "css", "javascript", "typescript", "react", "vite",
                                 "tailwindcss", "nextdotjs", "threedotjs", "greensock", "framer", "sass"]),
-    ("// backend and data", "#FFD45C", ["python", "django", "nodedotjs", "express", "flask", "mysql",
+    ("// backend and data", "#F0D59A", ["python", "django", "nodedotjs", "express", "flask", "mysql",
                                         "postgresql", "mongodb", "sqlite", "firebase", "supabase", "cplusplus"]),
-    ("// cloud and tools", "#8FD694", ["aws", "git", "github", "vercel", "render", "docker",
+    ("// cloud and tools", "#7FB59C", ["aws", "git", "github", "vercel", "render", "docker",
                                        "linux", "githubactions", "figma", "postman", "netlify", "vscode"]),
 ]
 STACK_LABEL = {"html5": "HTML5", "css": "CSS", "javascript": "JavaScript", "typescript": "TypeScript", "react": "React",
@@ -91,10 +91,10 @@ LINKS = [
 FOOTER_TEXT = "Thanks for stopping by - let's build something that scales."
 
 # ----------------------------------------------------------------------------- THEME
-BG, BORDER, TEXT, MUTED = "#0F1012", "#26292E", "#F3EEE6", "#A29C94"
-TANG, BUTTER, SAGE, BLUSH = "#FF8A3D", "#FFD45C", "#8FD694", "#FF9EB1"
+BG, BORDER, TEXT, MUTED = "#0F1012", "#26292E", "#F4EFE6", "#A29C94"
+TANG, BUTTER, SAGE, BLUSH = "#D9A441", "#F0D59A", "#7FB59C", "#D7A0A6"
 ACC = {"tang": TANG, "butter": BUTTER, "sage": SAGE, "blush": BLUSH}
-HEAT = ["#1C1E22", "#2E4429", "#4C7A38", "#8FD694", "#FFD45C", "#FF8A3D"]
+HEAT = ["#1A1C20", "#26362F", "#3F6B58", "#7FB59C", "#F0D59A", "#D9A441"]
 W, HALF = 1280, 630
 EASE_OUT = "cubic-bezier(.2,.8,.2,1)"
 ICONS = json.loads((ROOT / "icons.json").read_text())
@@ -579,7 +579,7 @@ def card_header(D):
         ln = 7 + 34 * math.sqrt(v / mx)
         r0, r1 = 122, 122 + ln
         col = HEAT[level(v, mx)] if v else "#2A2D32"
-        if v and level(v, mx) == 1: col = "#4C7A38"
+        if v and level(v, mx) == 1: col = "#3F6B58"
         dly = f"animation-delay:{f2(i * 0.02)}s" if not STATIC else ""
         halo.append(f'<line pathLength="1" class="hb" x1="{f2(cx + r0 * math.cos(a))}" y1="{f2(cy + r0 * math.sin(a))}" '
                     f'x2="{f2(cx + r1 * math.cos(a))}" y2="{f2(cy + r1 * math.sin(a))}" stroke="{col}" stroke-width="3.4" '
@@ -982,7 +982,7 @@ def card_stats(D):
     # ---- rank coin
     ccx, ccy, cr = 520, 205, 62
     grade, score = D["rank"]
-    c.d('<radialGradient id="gold" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#FFD45C"/><stop offset="1" stop-color="#B9831A"/></radialGradient>'
+    c.d('<radialGradient id="gold" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#F0D59A"/><stop offset="1" stop-color="#B9831A"/></radialGradient>'
         '<linearGradient id="goldrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A0"/><stop offset="1" stop-color="#9A6A12"/></linearGradient>'
         '<radialGradient id="cshad" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>')
     c.style((".flip{transform-origin:ORGpx;animation:flip 12s linear infinite}"
@@ -1231,8 +1231,8 @@ def card_tetris(D):
     bx = min(max(gx + ci * pitch + 9 - tw_ / 2, gx - 10), W - 30 - tw_)
     by = gy + ri * pitch - 38
     c.style("@keyframes tip{0%,46%{opacity:0;transform:translateY(6px)}50%,76%{opacity:1;transform:none}80%,100%{opacity:0}}.tip{animation:tip 16s linear infinite both}")
-    c.add(f'<g class="tip"><rect x="{f2(bx)}" y="{by}" width="{f2(tw_)}" height="26" rx="8" fill="#F3EEE6"/>'
-          f'<path d="M{gx + ci * pitch + 3} {by + 25}h12l-6 7z" fill="#F3EEE6"/>'
+    c.add(f'<g class="tip"><rect x="{f2(bx)}" y="{by}" width="{f2(tw_)}" height="26" rx="8" fill="#F4EFE6"/>'
+          f'<path d="M{gx + ci * pitch + 3} {by + 25}h12l-6 7z" fill="#F4EFE6"/>'
           + c.text(bx + 12, by + 17, label, "fm", 12, BG) + "</g>")
     # legend
     lgx = W - 40
@@ -1593,7 +1593,7 @@ def card_project(i, p):
     # tech logo chips
     cx = 32
     for slug in p["tech"][:6]:
-        c.add(f'<circle cx="{cx + 19}" cy="226" r="19" fill="{BG}"/>' + icon(slug, cx + 19 - 11, 226 - 11, 22, on_dark(ICONS[slug]["color"]) if slug not in ("github",) else "#F3EEE6"))
+        c.add(f'<circle cx="{cx + 19}" cy="226" r="19" fill="{BG}"/>' + icon(slug, cx + 19 - 11, 226 - 11, 22, on_dark(ICONS[slug]["color"]) if slug not in ("github",) else "#F4EFE6"))
         cx += 44
     c.add(shine(c, 1, 1, HALF - 2, 268, 18, f"pj{i}", i * .9, 7))
     c.save(False)
