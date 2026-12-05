@@ -27,7 +27,7 @@ LOCATION = "Amravati, Maharashtra, India"
 COLLEGE = "B.Tech IT, Sipna College of Engineering & Technology (2025-2029)"
 LEARNING = "DSA, CS fundamentals, AWS cloud, Git branching and PRs"
 STATUS = "building"
-EMAIL = "ashay.deshpande08@gmail.com"
+EMAIL = os.environ.get("PROFILE_EMAIL", "")  # only used for the mailto link, which the README sets itself
 LINKEDIN = "https://www.linkedin.com/in/ashay-deshpande-554683387"
 
 # Tools shown on the three 3D rings (slug must exist in icons.json). 12 per ring.
@@ -728,6 +728,47 @@ def card_header(D):
         c.add(c.text(sx, 398, fmt(v), "bg800", 42, col) + c.text(sx, 420, lab.upper(), "fm", 11, MUTED, ls=1.2) + "</g>")
         sx += max(tw(lab.upper(), "fm", 11, 1.2), tw(fmt(v), "bg800", 42)) + 46
     c.save(D["sample"] or fallback)
+
+
+# ----------------------------------------------------------------------------- 1b PHOTO CARD
+def card_photo(D):
+    p = ROOT / "photo.jpg"
+    if not p.exists():
+        print("  profile/photo.jpg not found, skipping photo card")
+        return
+    from PIL import Image
+    H = 500
+    c = Card("01b-photo", W, H, f"{NAME} at work", desc="A photo of me working on my laptop, with a short introduction.")
+    base_css(c)
+    c.add(c.frame())
+    px, py, pw, ph = 36, 36, 428, 428
+    im = Image.open(p).convert("RGB").resize((pw, ph), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=82, optimize=True)
+    c.d(f'<clipPath id="phc"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="22"/></clipPath>'
+        f'<linearGradient id="phr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{TANG}"/><stop offset=".5" stop-color="{BUTTER}"/><stop offset="1" stop-color="{SAGE}"/></linearGradient>')
+    c.style(".phw{transform-box:fill-box;transform-origin:center;animation:phw 1s cubic-bezier(.2,.8,.2,1) both}"
+            "@keyframes phw{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}"
+            ".fl3{animation:fl3 5s ease-in-out infinite}@keyframes fl3{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}")
+    c.add(f'<g class="fl3"><g class="phw"><rect x="{px - 5}" y="{py - 5}" width="{pw + 10}" height="{ph + 10}" rx="27" fill="none" stroke="url(#phr)" stroke-width="3"/>'
+          f'<image href="data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode()}" x="{px}" y="{py}" width="{pw}" height="{ph}" clip-path="url(#phc)" preserveAspectRatio="xMidYMid slice"/></g></g>')
+    x0 = 530
+
+    def up(d):
+        return "" if STATIC else f'style="animation:up .8s {d}s both"'
+    c.add(c.text(x0, 96, "// me at work", "fm", 16, TANG, extra=up(.2)))
+    c.add(c.text(x0, 168, "Hi, I'm Ashay.", "bg800", 64, TEXT, extra=up(.3)))
+    para = ("Second-year IT student at Sipna College of Engineering & Technology in Amravati. "
+            "I like building things that move: React frontends, Django backends and a growing love for the cloud.")
+    for i, l in enumerate(wrap(para, "bg500", 22, W - x0 - 56)):
+        c.add(c.text(x0, 222 + i * 34, l, "bg500", 22, TEXT, extra=up(.45 + i * .1)))
+    chips = [("pin", LOCATION, BLUSH), ("cap", "B.Tech Information Technology, 2025-2029", BUTTER),
+             ("book", "Learning DSA, AWS and Git workflows", SAGE)]
+    for i, (ic, t, col) in enumerate(chips):
+        yy = 340 + i * 44
+        c.add(line_icon(ic, x0, yy - 20, 26, col, .8 + i * .2))
+        c.add(c.text(x0 + 40, yy, t, "bg500", 20, MUTED, extra=up(.8 + i * .15)))
+    c.save(False)
 
 
 # ----------------------------------------------------------------------------- 2 ABOUT (chat)
@@ -1628,7 +1669,7 @@ def main():
     print("fonts:", FONT_SOURCES_USED)
 
 
-CARDS = [card_header, card_about, card_stack, card_stats, card_languages, card_streak, card_tetris, card_activity, card_trophies, card_achievements, card_cp, cards_misc]
+CARDS = [card_header, card_photo, card_about, card_stack, card_stats, card_languages, card_streak, card_tetris, card_activity, card_trophies, card_achievements, card_cp, cards_misc]
 
 if __name__ == "__main__":
     main()

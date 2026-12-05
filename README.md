@@ -9,6 +9,10 @@
 </div>
 
 <p align="center">
+  <img src="profile/cards/01b-photo.svg" width="100%" alt="Photo of Ashay working on his laptop, with a short introduction." />
+</p>
+
+<p align="center">
   <img src="profile/cards/02-about.svg" width="100%" alt="About me, as a chat: who I am, what I build, what I am learning and how to reach me." />
 </p>
 
