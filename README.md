@@ -1,152 +1,129 @@
-<div align="center">
+# Certify
 
-<img src="assets/banner.svg" alt="Ashay Deshpande: IT student, cloud builder, frontend developer" width="100%" />
+Certify puts every name on your certificate and emails it, or sends one message with a poster to everyone, straight from **your own Gmail**. Upload a list once (Excel, CSV, PDF or even a photo of the emails), click where the name goes, and press send. It is built for club and hackathon organizers.
 
-<br />
+**Why use it**
 
-<a href="https://www.linkedin.com/in/ashay-deshpande-554683387"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
-<a href="mailto:ashay.deshpande08@gmail.com"><img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
-<a href="https://github.com/ashaydeshpande31"><img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
-<br />
-<a href="https://sipnaaws-club.vercel.app"><img src="https://img.shields.io/badge/Sipna%20AWS%20Club-live%20site-FF9900?style=for-the-badge" alt="Sipna AWS Club website" /></a>
-<img src="https://komarev.com/ghpvc/?username=ashaydeshpande31&label=PROFILE%20VIEWS&color=8c4fff&style=for-the-badge" alt="Profile views" />
+- **Your own Gmail, no shared inbox.** Mails go out from your account, so replies reach you. It is free, with no paid email service.
+- **Made for hundreds of people.** It warns you before you hit Gmail's daily limit, sends big lists in rounds of 50 to stay out of spam, spots typos in emails, and lets you fix, edit, delete and re-add people.
 
-</div>
+---
 
-<img src="assets/divider.svg" width="100%" alt="" />
+## Run Certify on your own PC
 
-## 🧑‍💻 About Me
+You do this once, about 15 minutes. After that you start it with one command.
 
-<img src="assets/about-coder.svg" width="100%" alt="Animated illustration: a developer coding late at night on a retro computer" />
+**Why you create your own Google keys:** Google only lets people sign in to an app that is still in "Testing" mode if they are added as test users, and the original author can't add everyone. So you make your own free Google project and add *yourself* as the test user. Nobody else's keys or permission are needed.
 
-```yaml
-name: Ashay A.S. Deshpande
+### What you need
 
-education:
-  degree: B.Tech Information Technology
-  college: Sipna College of Engineering & Technology, Amravati
-  year: Second Year (2025 - 2029)
+- A computer with **Python 3.10 – 3.13** (3.12 is the safest). Get it from https://www.python.org/downloads/ and on Windows tick **"Add Python to PATH"** during install.
+- **Git** (https://git-scm.com/downloads), or just use GitHub's green **Code → Download ZIP** button.
+- A **Google account** (a normal @gmail.com works).
 
-role: Aspiring Full Stack Developer
+### Step 1. Get the code
 
-location: Amravati, Maharashtra, India
-
-communities:
-  - AWS Student Builder Group at Sipna
-  - Sipna Coders Club (website team)
-  - Unstop Campus Champion
-
-currently_learning:
-  - DSA
-  - CS Fundamentals (DBMS, OS, Networks)
-  - AWS Cloud
-  - Git branching and pull requests
-
-currently_building:
-  - Sipna AWS Club Website
-  - Certify (certificate automation)
-  - Kaushal Setu (Smart India Hackathon 2026)
-
-next_up:
-  - Smart Study Monitor
-  - Open source with GSSoC
-
-goal: Software Developer / Full Stack Developer
+```bash
+git clone https://github.com/ashaydeshpande31/certify-app.git
+cd certify-app
 ```
 
-<img src="assets/divider.svg" width="100%" alt="" />
+### Step 2. Install it
 
-## 🧰 Tech stack
+Windows (PowerShell or Command Prompt):
 
-<img src="assets/stack-marquee.svg" width="100%" alt="Scrolling tech stack: React, Vite, Tailwind CSS, GSAP, Three.js, Lenis, JavaScript, HTML, CSS, Python, Django, AWS, Git, GitHub, Vercel, Render, VS Code" />
+```powershell
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-<div align="center">
-  <img src="https://skillicons.dev/icons?i=html,css,js,react,vite,tailwind,threejs,py,django,git,github,vercel,aws,vscode&theme=dark&perline=7" alt="Tech stack icons" />
-</div>
+Mac / Linux:
 
-<br />
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
 
-| Layer | What I use |
-| :-- | :-- |
-| 🎨 **Frontend** | React · Vite · Tailwind CSS · HTML5 · CSS3 · JavaScript |
-| 🎬 **Motion & 3D** | GSAP + ScrollTrigger · Lenis smooth scroll · Three.js · SVG animation · Web Audio API |
-| ⚙️ **Backend** | Python · Django · Google OAuth |
-| ☁️ **Cloud & deploy** | AWS (learning) · Vercel · Render · GitHub Actions |
-| 🧪 **Tools** | Git · GitHub · VS Code |
+### Step 3. Database (nothing to set up)
 
-<img src="assets/divider.svg" width="100%" alt="" />
+Certify uses a **SQLite file** (`db.sqlite3`) that it creates by itself in the project folder. You don't install or configure a database server.
 
-## 🚀 Featured projects
+```bash
+python manage.py migrate
+```
 
-<table>
-<tr>
-<td width="50%" valign="top">
+That builds all the tables. Your events and lists stay in that file on your PC. To start completely fresh, stop the server and delete `db.sqlite3`, then run `migrate` again.
 
-### ☁️ Sipna AWS Club Website
+*(Optional, for advanced users: to use PostgreSQL instead, set an environment variable `DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME` before running. Nothing else changes.)*
 
-A cinematic site for the AWS Student Builder Group at Sipna: a **power-on boot intro with synthesized sound**, animated circuit boards, a Hall of Fame, event galleries, and a team and events system that anyone can update by dropping photos into a folder.
+### Step 4. Google sign-in and Gmail (the one longer step)
 
-<img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React" /> <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" /> <img src="https://img.shields.io/badge/Tailwind-0F172A?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS" /> <img src="https://img.shields.io/badge/GSAP-0AE448?style=flat-square&logo=greensock&logoColor=black" alt="GSAP" /> <img src="https://img.shields.io/badge/Three.js-000000?style=flat-square&logo=threedotjs&logoColor=white" alt="Three.js" />
+1. Open https://console.cloud.google.com/ and sign in. At the top, click the project picker → **New project** → name it `certify` → **Create**. Make sure it is selected.
+2. **Turn on the Gmail API:** menu → **APIs & Services → Library** → search **Gmail API** → **Enable**.
+3. **Consent screen:** **APIs & Services → OAuth consent screen** (may be called **Google Auth platform**).
+   - User type **External**, app name `Certify`, your email as support and developer contact. Save.
+   - **Data access / Scopes → Add or remove scopes:** add `.../auth/userinfo.email`, `.../auth/userinfo.profile` and **`https://www.googleapis.com/auth/gmail.send`**. Save.
+   - **Audience / Test users → Add users:** add **your own Gmail address** (the one you will send from). Save.
+   - Leave the app in **Testing**. You do not need to publish it.
+4. **Create the keys:** **APIs & Services → Credentials → Create credentials → OAuth client ID.**
+   - Application type: **Web application**, name `Certify local`.
+   - **Authorized redirect URIs → Add URI**, paste exactly:
+     `http://127.0.0.1:8000/accounts/google/login/callback/`
+   - **Create**. Copy the **Client ID** and **Client secret**.
 
-**[Live site →](https://sipnaaws-club.vercel.app)**
+### Step 5. Give Certify your keys
 
-</td>
-<td width="50%" valign="top">
+The keys stay on your PC. Never put them on GitHub.
 
-### 🎓 Certify
+**Windows:** in the `certify-app` folder, create a new file called `local_env.bat` with this inside (use your own values):
 
-Certificate automation for event organisers. Upload a participant list (Excel or PDF) or add people one by one, and Certify generates the certificates and emails them from your own Gmail through Google Sign-In.
+```bat
+set GOOGLE_OAUTH_CLIENT_ID=paste-your-client-id.apps.googleusercontent.com
+set GOOGLE_OAUTH_CLIENT_SECRET=paste-your-client-secret
+```
 
-<img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=FFD43B" alt="Python" /> <img src="https://img.shields.io/badge/Django-092E20?style=flat-square&logo=django&logoColor=white" alt="Django" /> <img src="https://img.shields.io/badge/Google%20OAuth-4285F4?style=flat-square&logo=google&logoColor=white" alt="Google OAuth" /> <img src="https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=black" alt="Render" />
+`local_env.bat` is ignored by Git, so it will not be uploaded.
 
-**[Source code →](https://github.com/ashaydeshpande31/certify-app)**
+**Mac / Linux:** run these in the same terminal before starting (or put them in your shell profile):
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+```bash
+export GOOGLE_OAUTH_CLIENT_ID="paste-your-client-id.apps.googleusercontent.com"
+export GOOGLE_OAUTH_CLIENT_SECRET="paste-your-client-secret"
+```
 
-### 🏆 Kaushal Setu · Smart India Hackathon 2026
+### Step 6. Start it
 
-My team's (**Team delta-X**) Smart Education entry: connecting skill-development programs with what the industry and the job market actually need.
+**Windows:** double-click **`start_certify.bat`** (it reads `local_env.bat`, updates the database and starts the server).
 
-<img src="https://img.shields.io/badge/SIH%202026-Smart%20Education-FF9900?style=flat-square" alt="Smart India Hackathon 2026, Smart Education" />
+**Any system:**
 
-</td>
-<td width="50%" valign="top">
+```bash
+python manage.py runserver
+```
 
-### 🖼️ Personal Portfolio
+Open **http://127.0.0.1:8000/** in your browser and click **Sign in with Google**.
 
-A bold, minimal portfolio in plain HTML and CSS, with outlined typography and a clean list of social links.
+The first time, Google says **"Google hasn't verified this app"**. That is normal for your own test project. Click **Advanced → Go to Certify (unsafe)**, then tick the permission to **send email on your behalf** and continue. That permission (`gmail.send`) is how Certify mails from your account. It cannot read your inbox.
 
-<img src="https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white" alt="HTML5" /> <img src="https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white" alt="CSS3" />
+### Using it
 
-**[Source code →](https://github.com/ashaydeshpande31/portfolio)**
+1. **Send certificates:** upload your blank certificate design, upload the participant list (needs **Name** and **Email** columns), click where the name goes, check the preview, press send.
+2. **Send updates:** write a subject and message, add the emails (file or typed), optionally add a poster, press send.
+3. Watch the counter in the top bar. Gmail allows about **500 emails a day** on a normal account (2,000 on Google Workspace).
 
-</td>
-</tr>
-</table>
+Next time, just start it again (`start_certify.bat`, or activate `venv` and run `python manage.py runserver`).
 
-<img src="assets/divider.svg" width="100%" alt="" />
+### If something goes wrong
 
-## 🐍 Contribution snake
-
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ashaydeshpande31/ashaydeshpande31/output/github-snake-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ashaydeshpande31/ashaydeshpande31/output/github-snake.svg" />
-    <img alt="Snake eating my GitHub contribution graph" src="https://raw.githubusercontent.com/ashaydeshpande31/ashaydeshpande31/output/github-snake-dark.svg" width="100%" />
-  </picture>
-</div>
-
-<img src="assets/divider.svg" width="100%" alt="" />
-
-## 📬 Let's connect
-
-I like building things that move, and I'm happy to collaborate, swap ideas, or talk cloud and frontend.
-
-<a href="https://www.linkedin.com/in/ashay-deshpande-554683387"><img src="https://img.shields.io/badge/Message%20me%20on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Message me on LinkedIn" /></a>
-
-<br />
-
-<img src="assets/footer.svg" width="100%" alt="Thanks for stopping by. Let's build something that moves." />
+| What you see | Fix |
+|---|---|
+| **Error 403: access_denied** or "app not verified / not allowed" | Your Gmail isn't a test user. Go back to Step 4.3 and add it under **Test users**. |
+| **Error 400: redirect_uri_mismatch** | The redirect URI in Google must match exactly: `http://127.0.0.1:8000/accounts/google/login/callback/`. Open the site as `127.0.0.1:8000`, not `localhost:8000`. |
+| Mails stop working after about a week | Apps in Testing mode lose their sign-in after **7 days**. Log out of Certify, then **Sign in with Google** again. |
+| "Gmail refused" or "limit reached" | You sent about 500 in 24 hours. Wait and press send again. People not sent yet stay waiting. |
+| `no such table` | Run `python manage.py migrate`. |
+| `pip` or `python` not found | Reinstall Python and tick **Add Python to PATH**, then open a new terminal. |
+| Port already in use | Use another port: `python manage.py runserver 8001`, and add the matching redirect URI (port 8001) in Google. |
+| Page looks unstyled | Hard-refresh with **Ctrl + Shift + R**. |

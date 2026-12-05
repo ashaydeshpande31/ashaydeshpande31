@@ -1,0 +1,51 @@
+name: profile-cards
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "profile/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: pip install fonttools pillow
+
+      - name: Fetch fonts (Bricolage Grotesque, Fragment Mono)
+        run: npm install --no-save --no-package-lock --no-audit --no-fund --prefix profile/.fonts @fontsource/bricolage-grotesque @fontsource/fragment-mono
+
+      - name: Render cards
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROFILE_USER: ${{ github.repository_owner }}
+        run: python profile/render.py
+
+      - name: Commit cards if they changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/cards
+          if git diff --cached --quiet; then
+            echo "No card changes"
+          else
+            git commit -m "chore: refresh profile cards"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
