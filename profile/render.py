@@ -96,6 +96,8 @@ TANG, BUTTER, SAGE, BLUSH = "#D9A441", "#F0D59A", "#7FB59C", "#D7A0A6"
 ACC = {"tang": TANG, "butter": BUTTER, "sage": SAGE, "blush": BLUSH}
 HEAT = ["#1A1C20", "#26362F", "#3F6B58", "#7FB59C", "#F0D59A", "#D9A441"]
 W, HALF = 1280, 630
+MW = 420          # canvas width of the phone layouts
+MOB = False       # set while the phone versions are being drawn
 EASE_OUT = "cubic-bezier(.2,.8,.2,1)"
 ICONS = json.loads((ROOT / "icons.json").read_text())
 
@@ -257,7 +259,7 @@ def icon(slug, x, y, size, fill=None, extra=""):
 # ----------------------------------------------------------------------------- Card
 class Card:
     def __init__(self, name, w, h, title, uses_data=False, desc=""):
-        self.name, self.w, self.h, self.title, self.desc = name, w, h, title, desc
+        self.name, self.w, self.h, self.title, self.desc = ("m-" + name if MOB else name), w, h, title, desc
         self.uses_data = uses_data
         self.defs, self.css, self.body = [], [], []
         self.chars = {k: set() for k in FONT_SEARCH}
@@ -556,116 +558,8 @@ def weekly_sums(days, n=52):
 
 
 # ----------------------------------------------------------------------------- 1 HEADER
-def card_header(D):
-    c = Card("01-header", W, 440, f"{NAME} - GitHub profile header",
-             uses_data=True, desc="Animated header: contribution halo around the avatar, orbiting tech logos and a typewriter of roles.")
-    base_css(c)
-    cx, cy, R = 230, 220, 100
-    c.add(c.frame())
-
-    # --- avatar image
-    im, fallback = make_avatar_image(D, 240)
-    buf = io.BytesIO()
-    im.save(buf, "JPEG", quality=82, optimize=True)
-    b64 = base64.b64encode(buf.getvalue()).decode()
-    c.d(f'<clipPath id="avc"><circle cx="{cx}" cy="{cy}" r="{R}"/></clipPath>')
-
-    # --- halo of 52 weekly bars (heat colours)
-    wk = weekly_sums(D["days"])
-    mx = max(wk) or 1
-    halo = []
-    for i, v in enumerate(wk):
-        a = i / 52 * math.tau - math.pi / 2
-        ln = 7 + 34 * math.sqrt(v / mx)
-        r0, r1 = 122, 122 + ln
-        col = HEAT[level(v, mx)] if v else "#2A2D32"
-        if v and level(v, mx) == 1: col = "#3F6B58"
-        dly = f"animation-delay:{f2(i * 0.02)}s" if not STATIC else ""
-        halo.append(f'<line pathLength="1" class="hb" x1="{f2(cx + r0 * math.cos(a))}" y1="{f2(cy + r0 * math.sin(a))}" '
-                    f'x2="{f2(cx + r1 * math.cos(a))}" y2="{f2(cy + r1 * math.sin(a))}" stroke="{col}" stroke-width="3.4" '
-                    f'stroke-linecap="round" stroke-dasharray="1" style="{dly}"/>')
-    c.style(".hb{animation:hb 14s linear infinite both}"
-            "@keyframes hb{0%{stroke-dashoffset:1}9%{stroke-dashoffset:0}84%{stroke-dashoffset:0}92%{stroke-dashoffset:1}100%{stroke-dashoffset:1}}")
-    c.add(f'<g>{"".join(halo)}</g>')
-
-    # --- soft glow + spinning gradient ring
-    c.d(f'<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{TANG}"/><stop offset=".5" stop-color="{BUTTER}"/><stop offset="1" stop-color="{SAGE}"/></linearGradient>'
-        '<filter id="blur8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>')
-    c.style(".ring{transform-origin:%dpx %dpx;animation:spin 8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}" % (cx, cy))
-    c.add(f'<circle class="ring" cx="{cx}" cy="{cy}" r="{R + 8}" fill="none" stroke="url(#ring)" stroke-width="9" opacity=".35" filter="url(#blur8)"/>')
-    c.add(f'<circle class="ring" cx="{cx}" cy="{cy}" r="{R + 8}" fill="none" stroke="url(#ring)" stroke-width="5" stroke-dasharray="520 120" stroke-linecap="round"/>')
-    c.add(f'<circle cx="{cx}" cy="{cy}" r="{R + 8}" fill="none" stroke="{BORDER}" stroke-width="1" opacity=".8"/>')
-
-    # --- tiles -> photo
-    c.add(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="#17191C"/>')
-    if not STATIC:
-        cell = 8.4
-        sm_img = im.resize((2 * R, 2 * R))
-        px = sm_img.load()
-        rnd = random.Random(7)
-        tiles = []
-        n = int(R / cell) + 1
-        for gy in range(-n, n + 1):
-            for gx in range(-n, n + 1):
-                tx, ty = gx * cell, gy * cell
-                if math.hypot(tx, ty) > R - 1: continue
-                ix, iy = int(min(2 * R - 1, max(0, R + tx))), int(min(2 * R - 1, max(0, R + ty)))
-                col = rgb2hex(px[ix, iy])
-                ang = rnd.uniform(0, math.tau)
-                dist = rnd.uniform(140, 300)
-                dx, dy = dist * math.cos(ang), dist * math.sin(ang) * 0.8
-                tiles.append(f'<rect class="tl" x="{f2(cx + tx - cell / 2)}" y="{f2(cy + ty - cell / 2)}" width="{f2(cell + .5)}" height="{f2(cell + .5)}" '
-                             f'fill="{col}" opacity="0" style="--dx:{f2(dx)}px;--dy:{f2(dy)}px;--r:{f2(rnd.uniform(-220, 220))}deg;animation-delay:{f2(rnd.uniform(0, 1.2))}s"/>')
-        c.style(".tl{transform-box:fill-box;transform-origin:center;animation:tl 14s infinite both}"
-                "@keyframes tl{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0}"
-                "9%{transform:none;opacity:1}27%{transform:none;opacity:1}31%{transform:none;opacity:0}62%{transform:none;opacity:0}"
-                "62.1%{transform:none;opacity:1}66%{transform:none;opacity:1}"
-                "77%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0}"
-                "100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0}}"
-                ".ph{animation:ph 14s linear infinite}@keyframes ph{0%,28%{opacity:0}34%,72%{opacity:1}79%,100%{opacity:0}}"
-                ".scan{animation:scan 14s linear infinite;opacity:0}"
-                "@keyframes scan{0%,35%{transform:translateX(-170px);opacity:0}37%{opacity:1}49%{opacity:1}50%,100%{transform:translateX(170px);opacity:0}}")
-        c.add(f'<g clip-path="url(#avc)">{"".join(tiles)}</g>')
-    c.add(f'<image class="ph" href="data:image/jpeg;base64,{b64}" x="{cx - R}" y="{cy - R}" width="{2 * R}" height="{2 * R}" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/>')
-    if not STATIC:
-        c.d('<linearGradient id="scanG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
-        c.add(f'<g clip-path="url(#avc)"><rect class="scan" x="{cx - 28}" y="{cy - R - 10}" width="56" height="{2 * R + 20}" fill="url(#scanG)" transform="skewX(-12)" style="transform-box:fill-box"/></g>')
-
-    # --- orbit of tech logos
-    orr = 188
-    c.add(f'<circle cx="{cx}" cy="{cy}" r="{orr}" fill="none" stroke="#3A3D43" stroke-width="1.2" stroke-dasharray="2 7" stroke-linecap="round"/>')
-    c.style(".orb{transform-origin:%dpx %dpx;animation:spin 36s linear infinite}.ctr{transform-origin:0 0;animation:spin 36s linear infinite reverse}" % (cx, cy))
-    items = []
-    for k, slug in enumerate(ORBIT):
-        a = k / len(ORBIT) * math.tau - math.pi / 2
-        x, y = cx + orr * math.cos(a), cy + orr * math.sin(a)
-        col = on_dark(ICONS[slug]["color"])
-        items.append(f'<g transform="translate({f2(x)} {f2(y)})"><g class="ctr"><circle r="19" fill="#17191C" stroke="{BORDER}" stroke-width="1.2"/>'
-                     f'{icon(slug, -11, -11, 22, col)}</g></g>')
-    c.add(f'<g class="orb">{"".join(items)}</g>')
-
-    # --- status bubble
-    c.style(".bub{animation:bob 4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}"
-            ".dot{animation:blink 1.6s steps(1) infinite}")
-    sw = tw(STATUS, "fm", 12) + 38
-    c.add(f'<g class="bub"><rect x="{cx + 70}" y="{cy + 112}" width="{f2(sw)}" height="28" rx="14" fill="#17191C" stroke="{BORDER}"/>'
-          f'<circle class="dot" cx="{cx + 86}" cy="{cy + 126}" r="4.5" fill="{SAGE}"/>'
-          + c.text(cx + 98, cy + 130, STATUS, "fm", 12, TEXT) + "</g>")
-
-    # --- right side
-    x0 = 490
-    prompt_y = 64
-    c.add(c.text(x0, prompt_y, "-/github", "fm", 17, MUTED)
-          + c.text(x0 + tw("-/github ", "fm", 17), prompt_y, "$", "fm", 17, TANG)
-          + c.text(x0 + tw("-/github $ ", "fm", 17), prompt_y, "whoami", "fm", 17, TEXT))
-    size = 70
-    maxw = W - x0 - 36
-    if tw(NAME, "bg800", size) > maxw:
-        size = int(70 * maxw / tw(NAME, "bg800", 70))
-    c.add(c.text(x0 - 2, 148, NAME, "bg800", size, TEXT, extra='style="animation:up .8s .1s both"' if not STATIC else ""))
-
-    # typewriter
-    ty, fs = 210, 27
+def typewriter(c, x0, ty, fs):
+    """Cycling roles typed out with a block cursor (SMIL, plus a still twin for reduced motion)."""
     adv = tw("M", "fm", fs)
     c.add(c.text(x0, ty, ">", "fm", fs, TANG))
     tx0 = x0 + adv * 1.6
@@ -715,21 +609,158 @@ def card_header(D):
     else:
         c.add(f'<rect x="{f2(tx0 + tw(ROLES[0], "fm", fs))}" y="{ty - fs + 3}" width="{f2(adv)}" height="{fs + 2}" rx="2" fill="{TANG}"/>')
 
-    # info lines with drawn icons
-    rows = [("pin", LOCATION, BLUSH), ("cap", COLLEGE, BUTTER), ("book", "Learning: " + LEARNING, SAGE)]
-    for i, (ic, txt, col) in enumerate(rows):
-        yy = 262 + i * 36
-        c.add(line_icon(ic, x0, yy - 17, 22, col, 0.5 + i * 0.25))
-        c.add(c.text(x0 + 36, yy, txt, "bg500", 18, TEXT, extra=f'style="animation:up .7s {0.5 + i * .2}s both"' if not STATIC else ""))
 
-    # stats
-    stats = [(D["followers"], "followers", TANG), (D["stars"], "stars earned", BUTTER),
-             (D["repos"], "public repos", SAGE), (D["year"], "contributions / year", BLUSH)]
-    sx = x0
-    for i, (v, lab, col) in enumerate(stats):
-        c.add(f'<g style="animation:up .7s {0.9 + i * .12}s both">' if not STATIC else "<g>")
-        c.add(c.text(sx, 398, fmt(v), "bg800", 42, col) + c.text(sx, 420, lab.upper(), "fm", 11, MUTED, ls=1.2) + "</g>")
-        sx += max(tw(lab.upper(), "fm", 11, 1.2), tw(fmt(v), "bg800", 42)) + 46
+
+def card_header(D):
+    c = Card("01-header", MW if MOB else W, 1120 if MOB else 440, f"{NAME} - GitHub profile header",
+             uses_data=True, desc="Animated header: contribution halo around the avatar, orbiting tech logos and a typewriter of roles.")
+    base_css(c)
+    cx, cy, R = (210, 214, 92) if MOB else (230, 220, 100)
+    HR0, HAMP, orr = (114, 30, 176) if MOB else (122, 34, 188)
+    c.add(c.frame())
+
+    # --- avatar image
+    im, fallback = make_avatar_image(D, 240)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=82, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    c.d(f'<clipPath id="avc"><circle cx="{cx}" cy="{cy}" r="{R}"/></clipPath>')
+
+    # --- halo of 52 weekly bars (heat colours)
+    wk = weekly_sums(D["days"])
+    mx = max(wk) or 1
+    halo = []
+    for i, v in enumerate(wk):
+        a = i / 52 * math.tau - math.pi / 2
+        ln = 7 + HAMP * math.sqrt(v / mx)
+        r0, r1 = HR0, HR0 + ln
+        col = HEAT[level(v, mx)] if v else "#2A2D32"
+        if v and level(v, mx) == 1: col = "#3F6B58"
+        dly = f"animation-delay:{f2(i * 0.02)}s" if not STATIC else ""
+        halo.append(f'<line pathLength="1" class="hb" x1="{f2(cx + r0 * math.cos(a))}" y1="{f2(cy + r0 * math.sin(a))}" '
+                    f'x2="{f2(cx + r1 * math.cos(a))}" y2="{f2(cy + r1 * math.sin(a))}" stroke="{col}" stroke-width="3.4" '
+                    f'stroke-linecap="round" stroke-dasharray="1" style="{dly}"/>')
+    c.style(".hb{animation:hb 14s linear infinite both}"
+            "@keyframes hb{0%{stroke-dashoffset:1}9%{stroke-dashoffset:0}84%{stroke-dashoffset:0}92%{stroke-dashoffset:1}100%{stroke-dashoffset:1}}")
+    c.add(f'<g>{"".join(halo)}</g>')
+
+    # --- soft glow + spinning gradient ring
+    c.d(f'<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{TANG}"/><stop offset=".5" stop-color="{BUTTER}"/><stop offset="1" stop-color="{SAGE}"/></linearGradient>'
+        '<filter id="blur8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>')
+    c.style(".ring{transform-origin:%dpx %dpx;animation:spin 8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}" % (cx, cy))
+    c.add(f'<circle class="ring" cx="{cx}" cy="{cy}" r="{R + 8}" fill="none" stroke="url(#ring)" stroke-width="9" opacity=".35" filter="url(#blur8)"/>')
+    c.add(f'<circle class="ring" cx="{cx}" cy="{cy}" r="{R + 8}" fill="none" stroke="url(#ring)" stroke-width="5" stroke-dasharray="520 120" stroke-linecap="round"/>')
+    c.add(f'<circle cx="{cx}" cy="{cy}" r="{R + 8}" fill="none" stroke="{BORDER}" stroke-width="1" opacity=".8"/>')
+
+    # --- tiles -> photo
+    c.add(f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="#17191C"/>')
+    if not STATIC:
+        cell = 8.4 * R / 100
+        sm_img = im.resize((2 * R, 2 * R))
+        px = sm_img.load()
+        rnd = random.Random(7)
+        tiles = []
+        n = int(R / cell) + 1
+        for gy in range(-n, n + 1):
+            for gx in range(-n, n + 1):
+                tx, ty = gx * cell, gy * cell
+                if math.hypot(tx, ty) > R - 1: continue
+                ix, iy = int(min(2 * R - 1, max(0, R + tx))), int(min(2 * R - 1, max(0, R + ty)))
+                col = rgb2hex(px[ix, iy])
+                ang = rnd.uniform(0, math.tau)
+                dist = rnd.uniform(140, 300)
+                dx, dy = dist * math.cos(ang), dist * math.sin(ang) * 0.8
+                tiles.append(f'<rect class="tl" x="{f2(cx + tx - cell / 2)}" y="{f2(cy + ty - cell / 2)}" width="{f2(cell + .5)}" height="{f2(cell + .5)}" '
+                             f'fill="{col}" opacity="0" style="--dx:{f2(dx)}px;--dy:{f2(dy)}px;--r:{f2(rnd.uniform(-220, 220))}deg;animation-delay:{f2(rnd.uniform(0, 1.2))}s"/>')
+        c.style(".tl{transform-box:fill-box;transform-origin:center;animation:tl 14s infinite both}"
+                "@keyframes tl{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0}"
+                "9%{transform:none;opacity:1}27%{transform:none;opacity:1}31%{transform:none;opacity:0}62%{transform:none;opacity:0}"
+                "62.1%{transform:none;opacity:1}66%{transform:none;opacity:1}"
+                "77%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0}"
+                "100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0}}"
+                ".ph{animation:ph 14s linear infinite}@keyframes ph{0%,28%{opacity:0}34%,72%{opacity:1}79%,100%{opacity:0}}"
+                ".scan{animation:scan 14s linear infinite;opacity:0}"
+                "@keyframes scan{0%,35%{transform:translateX(-170px);opacity:0}37%{opacity:1}49%{opacity:1}50%,100%{transform:translateX(170px);opacity:0}}")
+        c.add(f'<g clip-path="url(#avc)">{"".join(tiles)}</g>')
+    c.add(f'<image class="ph" href="data:image/jpeg;base64,{b64}" x="{cx - R}" y="{cy - R}" width="{2 * R}" height="{2 * R}" clip-path="url(#avc)" preserveAspectRatio="xMidYMid slice"/>')
+    if not STATIC:
+        c.d('<linearGradient id="scanG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
+        c.add(f'<g clip-path="url(#avc)"><rect class="scan" x="{cx - 28}" y="{cy - R - 10}" width="56" height="{2 * R + 20}" fill="url(#scanG)" transform="skewX(-12)" style="transform-box:fill-box"/></g>')
+
+    # --- orbit of tech logos
+    c.add(f'<circle cx="{cx}" cy="{cy}" r="{orr}" fill="none" stroke="#3A3D43" stroke-width="1.2" stroke-dasharray="2 7" stroke-linecap="round"/>')
+    c.style(".orb{transform-origin:%dpx %dpx;animation:spin 36s linear infinite}.ctr{transform-origin:0 0;animation:spin 36s linear infinite reverse}" % (cx, cy))
+    items = []
+    for k, slug in enumerate(ORBIT):
+        a = k / len(ORBIT) * math.tau - math.pi / 2
+        x, y = cx + orr * math.cos(a), cy + orr * math.sin(a)
+        col = on_dark(ICONS[slug]["color"])
+        items.append(f'<g transform="translate({f2(x)} {f2(y)})"><g class="ctr"><circle r="19" fill="#17191C" stroke="{BORDER}" stroke-width="1.2"/>'
+                     f'{icon(slug, -11, -11, 22, col)}</g></g>')
+    c.add(f'<g class="orb">{"".join(items)}</g>')
+
+    # --- status bubble
+    c.style(".bub{animation:bob 4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}"
+            ".dot{animation:blink 1.6s steps(1) infinite}")
+    sw = tw(STATUS, "fm", 12) + 38
+    c.add(f'<g class="bub"><rect x="{cx + 70}" y="{cy + 112}" width="{f2(sw)}" height="28" rx="14" fill="#17191C" stroke="{BORDER}"/>'
+          f'<circle class="dot" cx="{cx + 86}" cy="{cy + 126}" r="4.5" fill="{SAGE}"/>'
+          + c.text(cx + 98, cy + 130, STATUS, "fm", 12, TEXT) + "</g>")
+
+    # --- right side
+    if not MOB:
+        x0 = 490
+        prompt_y = 64
+        c.add(c.text(x0, prompt_y, "-/github", "fm", 17, MUTED)
+              + c.text(x0 + tw("-/github ", "fm", 17), prompt_y, "$", "fm", 17, TANG)
+              + c.text(x0 + tw("-/github $ ", "fm", 17), prompt_y, "whoami", "fm", 17, TEXT))
+        size = 70
+        maxw = W - x0 - 36
+        if tw(NAME, "bg800", size) > maxw:
+            size = int(70 * maxw / tw(NAME, "bg800", 70))
+        c.add(c.text(x0 - 2, 148, NAME, "bg800", size, TEXT, extra='style="animation:up .8s .1s both"' if not STATIC else ""))
+
+        # typewriter
+        typewriter(c, x0, 210, 27)
+
+        # info lines with drawn icons
+        rows = [("pin", LOCATION, BLUSH), ("cap", COLLEGE, BUTTER), ("book", "Learning: " + LEARNING, SAGE)]
+        for i, (ic, txt, col) in enumerate(rows):
+            yy = 262 + i * 36
+            c.add(line_icon(ic, x0, yy - 17, 22, col, 0.5 + i * 0.25))
+            c.add(c.text(x0 + 36, yy, txt, "bg500", 18, TEXT, extra=f'style="animation:up .7s {0.5 + i * .2}s both"' if not STATIC else ""))
+
+        # stats
+        stats = [(D["followers"], "followers", TANG), (D["stars"], "stars earned", BUTTER),
+                 (D["repos"], "public repos", SAGE), (D["year"], "contributions / year", BLUSH)]
+        sx = x0
+        for i, (v, lab, col) in enumerate(stats):
+            c.add(f'<g style="animation:up .7s {0.9 + i * .12}s both">' if not STATIC else "<g>")
+            c.add(c.text(sx, 398, fmt(v), "bg800", 42, col) + c.text(sx, 420, lab.upper(), "fm", 11, MUTED, ls=1.2) + "</g>")
+            sx += max(tw(lab.upper(), "fm", 11, 1.2), tw(fmt(v), "bg800", 42)) + 46
+    else:
+        x0 = 28
+        y = 452
+        c.add(c.text(x0, y, "-/github", "fm", 15, MUTED)
+              + c.text(x0 + tw("-/github ", "fm", 15), y, "$", "fm", 15, TANG)
+              + c.text(x0 + tw("-/github $ ", "fm", 15), y, "whoami", "fm", 15, TEXT))
+        for i, l in enumerate(wrap(NAME, "bg800", 60, MW - 2 * x0)):
+            c.add(c.text(x0 - 2, 522 + i * 62, l, "bg800", 60, TEXT, extra='style="animation:up .8s .1s both"' if not STATIC else ""))
+        typewriter(c, x0, 654, 19)
+        y = 704
+        rows = [("pin", LOCATION, BLUSH), ("cap", COLLEGE, BUTTER), ("book", "Learning: " + LEARNING, SAGE)]
+        for i, (ic, txt, col) in enumerate(rows):
+            lines = wrap(txt, "bg500", 15, MW - x0 - 36 - 24)
+            c.add(line_icon(ic, x0, y - 16, 21, col, 0.5 + i * 0.25))
+            for k, l in enumerate(lines):
+                c.add(c.text(x0 + 34, y + k * 21, l, "bg500", 15, TEXT, extra=f'style="animation:up .7s {0.5 + i * .2}s both"' if not STATIC else ""))
+            y += len(lines) * 21 + 18
+        stats = [(D["followers"], "followers", TANG), (D["stars"], "stars earned", BUTTER),
+                 (D["repos"], "public repos", SAGE), (D["year"], "contributions / year", BLUSH)]
+        for i, (v, lab, col) in enumerate(stats):
+            sx, sy = x0 + (i % 2) * 190, y + 38 + (i // 2) * 88
+            c.add((f'<g style="animation:up .7s {0.9 + i * .12}s both">' if not STATIC else "<g>")
+                  + c.text(sx, sy, fmt(v), "bg800", 44, col) + c.text(sx, sy + 24, lab.upper(), "fm", 12, MUTED, ls=1.1) + "</g>")
     c.save(D["sample"] or fallback)
 
 
@@ -788,12 +819,13 @@ CHAT = [
 
 
 def card_about(D):
-    fs, lh, pad = 18, 25, 16
-    maxbub = 600
-    c = Card("02-about", W, 10, f"About {NAME}: a chat with the profile owner", desc="A chat window where questions and answers appear one by one.")
+    fs, lh, pad = (16, 23, 14) if MOB else (18, 25, 16)
+    maxbub = 330 if MOB else 600
+    CW = MW if MOB else W
+    c = Card("02-about", CW, 10, f"About {NAME}: a chat with the profile owner", desc="A chat window where questions and answers appear one by one.")
     base_css(c)
     # layout
-    head_h = 92
+    head_h = 84 if MOB else 92
     y = head_h + 14
     msgs = []
     for txt, mine in CHAT:
@@ -807,7 +839,7 @@ def card_about(D):
     T = 22.0
     c.add(c.frame())
     # header
-    ax, ay = 56, 46
+    ax, ay = (48, 42) if MOB else (56, 46)
     im, fb = make_avatar_image(D, 96)
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=80)
     c.d(f'<clipPath id="mav"><circle cx="{ax}" cy="{ay}" r="24"/></clipPath>')
@@ -815,13 +847,13 @@ def card_about(D):
           f'<circle cx="{ax}" cy="{ay}" r="25" fill="none" stroke="{TANG}" stroke-width="2"/>'
           f'<circle cx="{ax + 18}" cy="{ay + 18}" r="7" fill="{BG}"/><circle class="dot" cx="{ax + 18}" cy="{ay + 18}" r="5" fill="{SAGE}"/>')
     c.style(".dot{animation:blink 2.2s steps(1) infinite}")
-    c.add(c.text(92, 42, D["name"], "bg700", 22, TEXT) + c.text(92, 64, "online . usually replies in a commit", "fm", 13, MUTED))
-    c.add(f'<line x1="24" y1="{head_h}" x2="{W - 24}" y2="{head_h}" stroke="{BORDER}"/>')
+    c.add(c.text(92, 42, D["name"], "bg700", 20 if MOB else 22, TEXT) + c.text(92, 64, "online . usually replies in a commit", "fm", 12 if MOB else 13, MUTED))
+    c.add(f'<line x1="24" y1="{head_h}" x2="{CW - 24}" y2="{head_h}" stroke="{BORDER}"/>')
     # messages
     for i, m in enumerate(msgs):
         start = 0.7 + i * 2.55 + (0.9 if i else 0)  # time the bubble pops
         start = 0.9 + i * 2.5
-        x = (W - 40 - m["bw"]) if m["mine"] else 40
+        x = (CW - (20 if MOB else 40) - m["bw"]) if m["mine"] else (20 if MOB else 40)
         fill = TANG if m["mine"] else "#24272C"
         tcol = BG if m["mine"] else TEXT
         by = m["y"]
@@ -870,15 +902,19 @@ def ball(c, slug, r=27):
 
 
 def card_stack(D):
-    H = 720
-    c = Card("03-stack", W, H, "Tech stack on three rotating 3D rings",
+    H = 640 if MOB else 720
+    CW = MW if MOB else W
+    BS = 0.74 if MOB else 1.0
+    c = Card("03-stack", CW, H, "Tech stack on three rotating 3D rings",
              desc="36 tools as glossy 3D balls orbiting on three tilted rings.")
     base_css(c)
     c.add(c.frame())
     ball_defs(c)
-    c.add(c.text(48, 56, "Tech stack", "bg800", 30, TEXT) + c.text(48, 82, "36 tools, three rings, always spinning", "fm", 13, MUTED))
-    cx = W / 2
+    c.add(c.text(28 if MOB else 48, 56, "Tech stack", "bg800", 30, TEXT) + c.text(28 if MOB else 48, 82, "36 tools, three rings, always spinning" if not MOB else "36 tools, 3 spinning rings", "fm", 13 if not MOB else 12, MUTED))
+    cx = CW / 2
     rings = [(228, 540, 62, -4, 34), (413, 480, 58, 3, 30), (598, 540, 62, -3, 34)]  # cy, rx, ry, tilt, period
+    if MOB:
+        rings = [(196, 172, 38, -4, 34), (366, 150, 36, 3, 30), (536, 172, 38, -3, 34)]
     N = 12
     uses = []
     for ri, ((title, tcol, slugs), (cy, rx, ry, tilt, per)) in enumerate(zip(STACK, rings)):
@@ -894,7 +930,7 @@ def card_stack(D):
                 x, y = rx * math.cos(a), ry * math.sin(a)
                 depth = (math.sin(a) + 1) / 2  # 1 = front
                 tr.append(f"{f2(x)} {f2(y)}")
-                sc.append(f2(.66 + .56 * depth))
+                sc.append(f2((.66 + .56 * depth) * BS))
                 op.append(f2(.42 + .58 * depth))
             gid = f"t{ri}_{k}"
             x0, y0 = rx * math.cos(ph * math.tau), ry * math.sin(ph * math.tau)
@@ -909,9 +945,9 @@ def card_stack(D):
             else:
                 inner_anim = ""
             bl = ball(c, slug)
-            c.d(f'<g id="{gid}" transform="translate({f2(x0)} {f2(y0)})" opacity="{f2(.42 + .58 * d0)}">{anim}<g transform="scale({f2(.66 + .56 * d0)})">{inner_anim}{bl}</g></g>')
+            c.d(f'<g id="{gid}" transform="translate({f2(x0)} {f2(y0)})" opacity="{f2(.42 + .58 * d0)}">{anim}<g transform="scale({f2((.66 + .56 * d0) * BS)})">{inner_anim}{bl}</g></g>')
             if not STATIC:  # still twin, shown instead when the viewer prefers reduced motion
-                c.d(f'<g id="{gid}s" transform="translate({f2(x0)} {f2(y0)})" opacity="{f2(.42 + .58 * d0)}"><g transform="scale({f2(.66 + .56 * d0)})">{bl}</g></g>')
+                c.d(f'<g id="{gid}s" transform="translate({f2(x0)} {f2(y0)})" opacity="{f2(.42 + .58 * d0)}"><g transform="scale({f2((.66 + .56 * d0) * BS)})">{bl}</g></g>')
             uses.append((ri, gid))
         # label for the ring
         c.reg("fm", title)
@@ -931,14 +967,14 @@ def card_stack(D):
         c.add(both(ri, tilt, cy, "fr"))
     for ri, ((title, tcol, slugs), (cy, rx, ry, tilt, per)) in enumerate(zip(STACK, rings)):
         w = tw(title, "fm", 15) + 22
-        c.add(f'<rect x="38" y="{cy - ry - 58}" width="{f2(w)}" height="28" rx="14" fill="{BG}" fill-opacity=".92" stroke="{BORDER}"/>'
-              + c.text(49, cy - ry - 39, title, "fm", 15, tcol))
+        c.add(f'<rect x="{cx - w / 2 if MOB else 38}" y="{cy - ry - (52 if MOB else 58)}" width="{f2(w)}" height="28" rx="14" fill="{BG}" fill-opacity=".92" stroke="{BORDER}"/>'
+              + c.text((cx - w / 2 + 11) if MOB else 49, cy - ry - (33 if MOB else 39), title, "fm", 15, tcol))
     c.save(False)
 
 
 # ----------------------------------------------------------------------------- 4a GITHUB STATS (iso bars + coin)
 def card_stats(D):
-    c = Card("04a-stats", HALF, 430, "GitHub stats as isometric 3D bars with a rank coin", uses_data=True,
+    c = Card("04a-stats", MW if MOB else HALF, 650 if MOB else 430, "GitHub stats as isometric 3D bars with a rank coin", uses_data=True,
              desc="Log-scaled isometric bars for commits, pull requests, issues, stars, followers and repositories next to a gold rank coin.")
     base_css(c)
     c.add(c.frame())
@@ -946,7 +982,8 @@ def card_stats(D):
     items = [("commits", D["commits"], TANG), ("PRs", D["prs"], BUTTER), ("issues", D["issues"], SAGE),
              ("stars", D["stars"], BLUSH), ("followers", D["followers"], TANG), ("repos", D["repos"], BUTTER)]
     a, b = 24, 13.9  # iso diamond half width / half height
-    base_y, maxh, step, x0 = 352, 200, 62, 62
+    base_y, maxh, step, x0 = (330, 200, 64, 52) if MOB else (352, 200, 62, 62)
+    LS = 13 if MOB else 11
     lg = [math.log10(1 + v) for _, v, _ in items]
     top = max(max(lg), 1e-6)
     # isometric floor grid
@@ -977,10 +1014,10 @@ def card_stats(D):
         right = f'<polygon class="sy" {sty} points="{bx},{by + b} {bx + a},{by} {bx + a},{by - h} {bx},{by + b - h}" fill="{rc}"/>'
         topf = (f'<polygon class="ty" {sty} points="{bx - a},{by - h} {bx},{by - b - h} {bx + a},{by - h} {bx},{by + b - h}" fill="{tc}"/>')
         c.add(f'<ellipse cx="{bx + 6}" cy="{by + 6}" rx="{a + 8}" ry="{b + 4}" fill="#000" opacity=".35"/>' + left + right + topf)
-        c.add(f'<g class="pv" style="{dly}">' + c.text(bx, by - h - b - 12, fmt(v), "bg800", 19, col, "middle") + "</g>")
-        c.add(c.text(bx, by + b + 24, lab, "fm", 11, MUTED, "middle"))
+        c.add(f'<g class="pv" style="{dly}">' + c.text(bx, by - h - b - 12, fmt(v), "bg800", 20 if MOB else 19, col, "middle") + "</g>")
+        c.add(c.text(bx, by + b + 24, lab, "fm", LS, MUTED, "middle"))
     # ---- rank coin
-    ccx, ccy, cr = 520, 205, 62
+    ccx, ccy, cr = (210, 500, 70) if MOB else (520, 205, 62)
     grade, score = D["rank"]
     c.d('<radialGradient id="gold" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".45" stop-color="#F0D59A"/><stop offset="1" stop-color="#B9831A"/></radialGradient>'
         '<linearGradient id="goldrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A0"/><stop offset="1" stop-color="#9A6A12"/></linearGradient>'
@@ -1013,7 +1050,7 @@ def card_stats(D):
     else:
         c.add(f'<g class="flip"><g class="fr">{face()}</g><g class="bk" opacity="0"><g transform="translate({2 * ccx} 0) scale(-1 1)">{face(True)}</g></g>'
               f'<rect class="edge" x="{ccx - 5}" y="{ccy - cr}" width="10" height="{2 * cr}" rx="4" fill="#B9831A"/></g>')
-    c.add(c.text(ccx, ccy + cr + 52, "overall grade", "fm", 12, MUTED, "middle"))
+    c.add(c.text(ccx, ccy + cr + 38, "overall grade", "fm", 14 if MOB else 12, MUTED, "middle"))
     c.save(D["sample"])
 
 
@@ -1022,7 +1059,7 @@ LANG_PAL = [TANG, BUTTER, SAGE, BLUSH, "#E8B08A", "#C9B27A", "#6FAF77", "#D98597
 
 
 def card_languages(D):
-    c = Card("04b-languages", HALF, 430, "Most used languages as a tilted 3D donut", uses_data=True,
+    c = Card("04b-languages", MW if MOB else HALF, 640 if MOB else 430, "Most used languages as a tilted 3D donut", uses_data=True,
              desc="A tilted 3D donut chart of the most used languages by bytes of code, with a percentage legend.")
     base_css(c)
     c.add(c.frame())
@@ -1031,7 +1068,7 @@ def card_languages(D):
     other = sum(b for _, b in D["languages"][6:])
     if other: langs = langs + [("Other", other)]
     tot = sum(b for _, b in langs) or 1
-    cx, cy, rx, ry, irx, iry, dep = 190, 236, 138, 74, 72, 38, 26
+    cx, cy, rx, ry, irx, iry, dep = (210, 200, 150, 80, 78, 42, 28) if MOB else (190, 236, 138, 74, 72, 38, 26)
     c.add(f'<ellipse cx="{cx + 6}" cy="{cy + dep + 18}" rx="{rx + 12}" ry="{ry * .5 + 4}" fill="#000" opacity=".4"/>')
 
     def pt(r1, r2, ang, dy=0):
@@ -1084,14 +1121,14 @@ def card_languages(D):
             "@keyframes lift{0%,40%{transform:none}50%{transform:translateY(-14px)}62%,100%{transform:none}}")
     c.add("".join(groups))
     # legend
-    lx, ly = 372, 128
+    lx, ly = (40, 340) if MOB else (372, 128)
     for i, (name, byt) in enumerate(langs):
         col = LANG_PAL[i % len(LANG_PAL)]
         yy = ly + i * 38
         pc = byt / tot * 100
         c.add(f'<rect x="{lx}" y="{yy - 13}" width="14" height="14" rx="4" fill="{col}"/>'
               + c.text(lx + 24, yy, name, "bg700", 18, TEXT)
-              + c.text(HALF - 32, yy, f"{pc:.1f}%", "fm", 16, MUTED, "end"))
+              + c.text((MW - 40) if MOB else (HALF - 32), yy, f"{pc:.1f}%", "fm", 16, MUTED, "end"))
     c.save(D["sample"])
 
 
@@ -1107,21 +1144,27 @@ def rng(r):
 
 # ----------------------------------------------------------------------------- 5 STREAK
 def card_streak(D):
-    H = 330
-    c = Card("05-streak", W, H, "Contribution streaks", uses_data=True,
+    H = 730 if MOB else 330
+    c = Card("05-streak", MW if MOB else W, H, "Contribution streaks", uses_data=True,
              desc="Total contributions, current streak and longest streak with date ranges.")
     base_css(c)
     c.add(c.frame())
     st = D["streak"]
     cols = [213, 640, 1067]
-    for x in (426, 853):
-        c.add(f'<line x1="{x}" y1="46" x2="{x}" y2="{H - 46}" stroke="{BORDER}"/>')
+    if MOB:
+        for y in (232, 528):
+            c.add(f'<line x1="40" y1="{y}" x2="{MW - 40}" y2="{y}" stroke="{BORDER}"/>')
+    else:
+        for x in (426, 853):
+            c.add(f'<line x1="{x}" y1="46" x2="{x}" y2="{H - 46}" stroke="{BORDER}"/>')
+    tr = lambda i: (f'<g transform="translate({210 - cols[i]} {(-30, 215, 450)[i]})">' if MOB else "<g>")
     # total
-    c.add(f'<g style="animation:up .8s .1s both">' if not STATIC else "<g>")
+    c.add(tr(0) + (f'<g style="animation:up .8s .1s both">' if not STATIC else "<g>"))
     c.add(c.text(cols[0], 168, fmt(st["total"]) if st["total"] >= 100000 else f'{st["total"]:,}', "bg800", 92, BUTTER, "middle"))
     c.add(c.text(cols[0], 212, "Total contributions", "bg700", 22, TEXT, "middle"))
-    c.add(c.text(cols[0], 244, f'{dstr(st["first"], True)} - {dstr(st["last"])}', "fm", 13, MUTED, "middle") + "</g>")
+    c.add(c.text(cols[0], 244, f'{dstr(st["first"], True)} - {dstr(st["last"])}', "fm", 13, MUTED, "middle") + "</g></g>")
     # current streak ring + flame
+    c.add(tr(1))
     cx, cy, r = cols[1], 150, 84
     prog = min(1.0, st["cur"] / max(st["best"], 1)) if st["cur"] else 0
     c.add(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#24272C" stroke-width="12"/>')
@@ -1137,42 +1180,43 @@ def card_streak(D):
           f'<path class="fl2" transform="translate(5.4 8.2) scale(.55)" d="{flame}" fill="{BUTTER}"/></g>')
     c.add(c.text(cx, cy + 22, str(st["cur"]), "bg800", 76, TEXT, "middle"))
     c.add(c.text(cx, cy + 62, "days", "fm", 13, MUTED, "middle"))
-    c.add(c.text(cx, 270, "Current streak", "bg700", 22, TANG, "middle") + c.text(cx, 296, rng(st["cur_rng"]), "fm", 13, MUTED, "middle"))
+    c.add(c.text(cx, 270, "Current streak", "bg700", 22, TANG, "middle") + c.text(cx, 296, rng(st["cur_rng"]), "fm", 13, MUTED, "middle") + "</g>")
     # longest
-    c.add(f'<g style="animation:up .8s .3s both">' if not STATIC else "<g>")
+    c.add(tr(2) + (f'<g style="animation:up .8s .3s both">' if not STATIC else "<g>"))
     c.add(c.text(cols[2], 168, str(st["best"]), "bg800", 92, SAGE, "middle"))
     c.add(c.text(cols[2], 212, "Longest streak", "bg700", 22, TEXT, "middle"))
-    c.add(c.text(cols[2], 244, rng(st["best_rng"]), "fm", 13, MUTED, "middle") + "</g>")
+    c.add(c.text(cols[2], 244, rng(st["best_rng"]), "fm", 13, MUTED, "middle") + "</g></g>")
     c.save(D["sample"])
 
 
 # ----------------------------------------------------------------------------- 6 CONTRIBUTION TETRIS
 def card_tetris(D):
-    H = 420
-    c = Card("06-tetris", W, H, "Contribution Tetris", uses_data=True,
+    H = 360 if MOB else 420
+    CW = MW if MOB else W
+    c = Card("06-tetris", CW, H, "Contribution Tetris", uses_data=True,
              desc="The last year of contributions as blocks that a gantry crane drops column by column, then clears.")
     base_css(c)
     c.add(c.frame())
-    grid = D["grid"]
+    grid = D["grid"][-25:] if MOB else D["grid"]
     ncol = len(grid)
-    pitch, cs = 22, 18
-    gx, gy = 74, 196
+    pitch, cs = (14, 11) if MOB else (22, 18)
+    gx, gy = (50, 170) if MOB else (74, 196)
     T = 16.0
-    allc = [d["count"] for d in D["days"]]
+    allc = [d["count"] for col in grid for d in col if d] if MOB else [d["count"] for d in D["days"]]
     mx = max(allc) or 1
-    c.add(c.text(36, 52, "Contribution Tetris", "bg800", 30, TEXT)
-          + c.text(36, 76, f'{D["year"]:,} contributions in the last year. Watch the crane drop them in.', "fm", 13, MUTED))
+    c.add(c.text(28 if MOB else 36, 52, "Contribution Tetris", "bg800", 30, TEXT)
+          + c.text(28 if MOB else 36, 76, "last ~6 months, dropped by a crane" if MOB else f'{D["year"]:,} contributions in the last year. Watch the crane drop them in.', "fm", 12 if MOB else 13, MUTED))
     # month + weekday labels
     last_m = -9
     for ci, col in enumerate(grid):
         first = next((d for d in col if d), None)
-        if first and ci - last_m >= 3:
+        if first and ci - last_m >= (4 if MOB else 3) and gx + ci * pitch < (CW - 56 if MOB else W):
             dd = dt.date.fromisoformat(first["date"])
             if dd.day <= 7 or ci == 0:
                 c.add(c.text(gx + ci * pitch, gy - 12, dd.strftime("%b"), "fm", 11, MUTED))
                 last_m = ci
     for ri, lab in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
-        c.add(c.text(gx - 12, gy + ri * pitch + 13, lab, "fm", 11, MUTED, "end"))
+        c.add(c.text(gx - 8, gy + ri * pitch + cs - 4, lab, "fm", 11, MUTED, "end"))
     # cells
     claw_y = 150
     cells, mask_path, colcol = [], [], []
@@ -1196,7 +1240,7 @@ def card_tetris(D):
             x, y = gx + ci * pitch, gy + ri * pitch
             ty = claw_y - y
             dly = f"animation-delay:{f2(ri * .03)}s;" if not STATIC else ""
-            cells.append(f'<rect class="cl c{ci}" x="{x}" y="{y}" width="{cs}" height="{cs}" rx="4" fill="{HEAT[lv]}" style="--ty:{ty}px;{dly}"/>')
+            cells.append(f'<rect class="cl c{ci}" x="{x}" y="{y}" width="{cs}" height="{cs}" rx="{3 if MOB else 4}" fill="{HEAT[lv]}" style="--ty:{ty}px;{dly}"/>')
             mask_path.append(f"M{x} {y}h{cs}v{cs}h-{cs}z")
             if peak is None or d["count"] > peak[0]["count"]:
                 peak = (d, ci, ri)
@@ -1206,10 +1250,10 @@ def card_tetris(D):
     c.add("<g>" + "".join(cells) + "</g>")
     # light sweep through the squares (mask of the cells)
     if not STATIC:
-        c.d(f'<mask id="gm" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}"><path d="{"".join(mask_path)}" fill="#fff"/></mask>'
+        c.d(f'<mask id="gm" maskUnits="userSpaceOnUse" x="0" y="0" width="{CW}" height="{H}"><path d="{"".join(mask_path)}" fill="#fff"/></mask>'
             '<linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
-        c.style("@keyframes sw{0%,44%{transform:translateX(-200px);opacity:0}46%{opacity:1}62%{opacity:1}64%,100%{transform:translateX(1380px);opacity:0}}"
-                ".sw{animation:sw 16s linear infinite}")
+        c.style("@keyframes sw{0%,44%{transform:translateX(-200px);opacity:0}46%{opacity:1}62%{opacity:1}64%,100%{transform:translateX(CWXpx);opacity:0}}"
+                ".sw{animation:sw 16s linear infinite}".replace("CWX", str(CW + 100)))
         c.add(f'<g mask="url(#gm)"><rect class="sw" x="0" y="{gy - 6}" width="170" height="{7 * pitch + 12}" fill="url(#sw)" transform="skewX(-18)" style="transform-box:fill-box"/></g>')
     # today pulse
     for ci in range(ncol - 1, -1, -1):
@@ -1228,14 +1272,14 @@ def card_tetris(D):
     d, ci, ri = peak
     label = f'{d["count"]} contributions, {dstr(d["date"], False)}'
     tw_ = tw(label, "fm", 12) + 24
-    bx = min(max(gx + ci * pitch + 9 - tw_ / 2, gx - 10), W - 30 - tw_)
+    bx = min(max(gx + ci * pitch + cs / 2 - tw_ / 2, 12), CW - 30 - tw_)
     by = gy + ri * pitch - 38
     c.style("@keyframes tip{0%,46%{opacity:0;transform:translateY(6px)}50%,76%{opacity:1;transform:none}80%,100%{opacity:0}}.tip{animation:tip 16s linear infinite both}")
     c.add(f'<g class="tip"><rect x="{f2(bx)}" y="{by}" width="{f2(tw_)}" height="26" rx="8" fill="#F4EFE6"/>'
-          f'<path d="M{gx + ci * pitch + 3} {by + 25}h12l-6 7z" fill="#F4EFE6"/>'
+          f'<path d="M{gx + ci * pitch + cs / 2 - 6} {by + 25}h12l-6 7z" fill="#F4EFE6"/>'
           + c.text(bx + 12, by + 17, label, "fm", 12, BG) + "</g>")
     # legend
-    lgx = W - 40
+    lgx = CW - 28 if MOB else W - 40
     c.add(c.text(lgx, gy + 7 * pitch + 36, "More", "fm", 12, MUTED, "end"))
     xx = lgx - tw("More", "fm", 12) - 12
     for lv in range(5, -1, -1):
@@ -1244,10 +1288,10 @@ def card_tetris(D):
     c.add(c.text(xx - 10, gy + 7 * pitch + 36, "Less", "fm", 12, MUTED, "end"))
     # gantry crane
     rail_y = 108
-    x_first, x_last = gx + 9, gx + (ncol - 1) * pitch + 9
-    c.add(f'<g stroke="#3A3D43" stroke-width="5" stroke-linecap="round"><line x1="34" y1="{rail_y + 8}" x2="{W - 18}" y2="{rail_y + 8}"/>'
-          f'<line x1="38" y1="{rail_y + 8}" x2="38" y2="{gy + 7 * pitch + 4}" stroke-width="4"/><line x1="{W - 22}" y1="{rail_y + 8}" x2="{W - 22}" y2="{gy + 7 * pitch + 4}" stroke-width="4"/></g>'
-          f'<line x1="34" y1="{rail_y + 8}" x2="{W - 18}" y2="{rail_y + 8}" stroke="#5a5e66" stroke-width="1.5" stroke-dasharray="3 8"/>')
+    x_first, x_last = gx + cs / 2, gx + (ncol - 1) * pitch + cs / 2
+    c.add(f'<g stroke="#3A3D43" stroke-width="5" stroke-linecap="round"><line x1="{14 if MOB else 34}" y1="{rail_y + 8}" x2="{CW - 14 if MOB else W - 18}" y2="{rail_y + 8}"/>'
+          f'<line x1="{18 if MOB else 38}" y1="{rail_y + 8}" x2="{18 if MOB else 38}" y2="{gy + 7 * pitch + 4}" stroke-width="4"/><line x1="{CW - 18 if MOB else W - 22}" y1="{rail_y + 8}" x2="{CW - 18 if MOB else W - 22}" y2="{gy + 7 * pitch + 4}" stroke-width="4"/></g>'
+          f'<line x1="{14 if MOB else 34}" y1="{rail_y + 8}" x2="{CW - 14 if MOB else W - 18}" y2="{rail_y + 8}" stroke="#5a5e66" stroke-width="1.5" stroke-dasharray="3 8"/>')
     trol = (f'<g><rect x="-26" y="{rail_y - 8}" width="52" height="20" rx="5" fill="{BUTTER}"/>'
             f'<rect x="-26" y="{rail_y - 8}" width="52" height="7" rx="3" fill="#fff" opacity=".25"/>'
             f'<circle cx="-15" cy="{rail_y + 8}" r="4.5" fill="#26292E"/><circle cx="15" cy="{rail_y + 8}" r="4.5" fill="#26292E"/>'
@@ -1271,8 +1315,9 @@ def card_tetris(D):
 
 # ----------------------------------------------------------------------------- 7 CONTRIBUTION ACTIVITY (3D ribbon)
 def card_activity(D):
-    H = 440
-    c = Card("07-activity", W, H, "Contribution activity for the last 60 days as a 3D ribbon", uses_data=True,
+    H = 500 if MOB else 440
+    CW = MW if MOB else W
+    c = Card("07-activity", CW, H, "Contribution activity for the last 60 days as a 3D ribbon", uses_data=True,
              desc="Daily contributions of the last 60 days as an extruded isometric ribbon with a dot riding the ridge.")
     base_css(c)
     c.add(c.frame())
@@ -1280,21 +1325,23 @@ def card_activity(D):
     n = len(days)
     cnt = [d["count"] for d in days]
     mx = max(cnt) or 1
-    X0, X1, F = 120, 1190, 362
+    X0, X1, F = (44, 370, 440) if MOB else (120, 1190, 362)
     step = (X1 - X0) / (n - 1)
-    maxh = 200
-    Dv = (-34, -19)  # extrusion (depth) vector
+    maxh = 180 if MOB else 200
+    Dv = (-20, -11) if MOB else (-34, -19)  # extrusion (depth) vector
     hs = [3 + (maxh - 3) * v / mx for v in cnt]
     P = [(X0 + i * step, F - hs[i]) for i in range(n)]
     tot, avg = sum(cnt), sum(cnt) / n
-    c.add(c.text(36, 52, "Contribution Activity", "bg800", 30, TEXT) + c.text(36, 76, "the last 60 days, one slice per day", "fm", 13, MUTED))
+    c.add(c.text(28 if MOB else 36, 52, "Contribution Activity" if not MOB else "Activity", "bg800", 30, TEXT) + c.text(28 if MOB else 36, 76, "the last 60 days, one slice per day", "fm", 13, MUTED))
     # stat chips (right)
     chips = [(f"{tot}", "contributions", BUTTER), (f"{avg:.1f}", "per day", SAGE), (f"{mx}", "best day", TANG)]
-    cxp = W - 40
+    cxp = CW - 40
+    cyp = 120 if MOB else 56
     for val, lab, col in reversed(chips):
         w_ = max(tw(val, "bg800", 30), tw(lab.upper(), "fm", 11, 1)) + 20
         cxp -= w_
-        c.add(c.text(cxp, 56, val, "bg800", 30, col) + c.text(cxp, 76, lab.upper(), "fm", 11, MUTED, ls=1))
+        if MOB: cxp = {"best day": 276, "per day": 152, "contributions": 28}[lab]
+        c.add(c.text(cxp, cyp, val, "bg800", 30, col) + c.text(cxp, cyp + 20, lab.upper(), "fm", 12 if MOB else 11, MUTED, ls=1))
         cxp -= 26
     # floor grid (isometric)
     g = []
@@ -1340,13 +1387,13 @@ def card_activity(D):
     px_, py_ = P[pk_i]
     lab = f'peak: {mx} on {dstr(days[pk_i]["date"], False)}'
     tw_ = tw(lab, "fm", 13) + 26
-    tx = min(max(px_ - tw_ / 2, 60), W - 40 - tw_)
+    tx = min(max(px_ - tw_ / 2, 24 if MOB else 60), CW - (24 if MOB else 40) - tw_)
     c.add(f'<g class="pk"><line x1="{f2(px_)}" y1="{f2(py_ - 8)}" x2="{f2(px_)}" y2="{f2(py_ - 40)}" stroke="{TEXT}" stroke-dasharray="2 4"/>'
           f'<rect x="{f2(tx)}" y="{f2(py_ - 68)}" width="{f2(tw_)}" height="28" rx="14" fill="{TEXT}"/>'
           + c.text(tx + 13, py_ - 49, lab, "fm", 13, BG) + "</g>")
     # axis labels
     for i in (0, n // 2, n - 1):
-        c.add(c.text(P[i][0], F + 34, dstr(days[i]["date"], False), "fm", 12, MUTED, "middle" if 0 < i < n - 1 else ("start" if i == 0 else "end")))
+        c.add(c.text(P[i][0], F + 34, dstr(days[i]["date"], False), "fm", 13 if MOB else 12, MUTED, "middle" if 0 < i < n - 1 else ("start" if i == 0 else "end")))
     c.save(D["sample"])
 
 
@@ -1374,12 +1421,12 @@ def tier_of(v, th):
 
 
 def card_trophies(D):
-    H = 450
-    c = Card("08-trophies", W, H, "Trophy cabinet: auto-ranked 3D trophies", uses_data=True,
+    H = 1560 if MOB else 450
+    c = Card("08-trophies", MW if MOB else W, H, "Trophy cabinet: auto-ranked 3D trophies", uses_data=True,
              desc="Seven metal trophies ranked gold, silver or bronze from commits, stars, pull requests, repos, followers, issues and account age.")
     base_css(c)
     c.add(c.frame())
-    c.add(c.text(36, 52, "Trophy Cabinet", "bg800", 30, TEXT) + c.text(36, 76, "ranked automatically from your GitHub numbers", "fm", 13, MUTED))
+    c.add(c.text(28 if MOB else 36, 52, "Trophy Cabinet", "bg800", 30, TEXT) + c.text(28 if MOB else 36, 76, "ranked from your GitHub numbers" if MOB else "ranked automatically from your GitHub numbers", "fm", 13, MUTED))
     specs = trophy_specs(D)
     slot = (W - 60) / 7
     c.style("@keyframes bobt{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}.bobt{animation:bobt 3.8s ease-in-out infinite}"
@@ -1389,6 +1436,11 @@ def card_trophies(D):
         '<radialGradient id="tshad" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>')
     for i, (lab, v, th) in enumerate(specs):
         x = 30 + slot * (i + .5)
+        oy = 0
+        if MOB:
+            x = (105, 315)[i % 2] if i < 6 else 210
+            oy = 30 + (i // 2) * 360
+            c.add(f'<g transform="translate(0 {oy})">')
         t = tier_of(v, th)
         tier = TIERS[t]
         hi, mid, lo = METALS[tier]
@@ -1443,7 +1495,8 @@ def card_trophies(D):
         c.add(f'<rect x="{f2(x - bw / 2)}" y="384" width="{bw}" height="7" rx="3.5" fill="#24272C"/>'
               f'<rect class="grow" x="{f2(x - bw / 2)}" y="384" width="{f2(bw * prog)}" height="7" rx="3.5" fill="{mid}"/>')
         cap = "top tier reached" if nxt is None else f"next: {TIERS[t + 1]} at {nxt:g}"
-        c.add(c.text(x, 412, cap, "fm", 11, MUTED, "middle"))
+        c.add(c.text(x, 412, cap, "fm", 12 if MOB else 11, MUTED, "middle"))
+        if MOB: c.add("</g>")
     c.save(D["sample"])
 
 
@@ -1478,13 +1531,14 @@ def hexpts(cx, cy, r):
 def card_achievements(D):
     ach = D["achievements"][:8]
     n = len(ach)
-    H = 330
-    c = Card("09-achievements", W, H, "GitHub achievements", uses_data=True,
+    rows = (n + 1) // 2
+    H = (100 + rows * 210) if MOB else 330
+    c = Card("09-achievements", MW if MOB else W, H, "GitHub achievements", uses_data=True,
              desc="Hexagon badges for each GitHub achievement with tier chips.")
     base_css(c)
     c.add(c.frame())
-    c.add(c.text(36, 52, "GitHub Achievements", "bg800", 30, TEXT)
-          + c.text(36, 76, "sample badges until the workflow can read your achievements page" if D.get("ach_sample") else "earned on github.com", "fm", 13, MUTED))
+    c.add(c.text(28 if MOB else 36, 52, "GitHub Achievements", "bg800", 28 if MOB else 30, TEXT)
+          + c.text(28 if MOB else 36, 76, ("sample badges for now" if MOB else "sample badges until the workflow can read your achievements page") if D.get("ach_sample") else "earned on github.com", "fm", 13, MUTED))
     accs = [TANG, BUTTER, SAGE, BLUSH]
     pitch = 168
     x0 = W / 2 - (n - 1) * pitch / 2
@@ -1493,7 +1547,7 @@ def card_achievements(D):
             ".hf{transform-box:fill-box;transform-origin:center;animation:hxf 12s ease-in-out infinite both}"
             "@keyframes hxf{0%,40%{transform:scaleX(1)}44%{transform:scaleX(0)}48%,100%{transform:scaleX(1)}}")
     for i, (name, tierx) in enumerate(ach):
-        x, y = x0 + i * pitch, 160
+        x, y = (x0 + i * pitch, 160) if not MOB else ((105, 315)[i % 2], 190 + (i // 2) * 210)
         col = accs[i % 4]
         dly = f"animation-delay:{f2(i * .2)}s" if not STATIC else ""
         hf = f"animation-delay:{f2(i * 1.3)}s" if not STATIC else ""
@@ -1507,7 +1561,7 @@ def card_achievements(D):
                   + c.text(x + 41, y + 45, lab, "bg800", 15, BG, "middle"))
         g += "</g></g>"
         c.add(g)
-        c.add(c.text(x, y + 92, name, "bg700", 16, TEXT, "middle"))
+        c.add(c.text(x, y + 92, name, "bg700", 17 if MOB else 16, TEXT, "middle"))
     c.save(D["sample"] or D.get("ach_sample", False))
 
 
@@ -1526,19 +1580,20 @@ def shine_defs(c):
 
 
 def card_cp(D):
-    H = 300
-    c = Card("10-cp", W, H, "Competitive programming profiles", desc="Four solid colour cards for LeetCode, CodeChef, GeeksforGeeks and HackerRank.")
+    H = (100 + 4 * 196) if MOB else 300
+    c = Card("10-cp", MW if MOB else W, H, "Competitive programming profiles", desc="Four solid colour cards for LeetCode, CodeChef, GeeksforGeeks and HackerRank.")
     base_css(c)
     shine_defs(c)
     c.add(c.frame())
-    c.add(c.text(36, 52, "Competitive Programming", "bg800", 30, TEXT) + c.text(36, 76, "problem solving across four platforms", "fm", 13, MUTED))
-    cw, gap, y0, ch = 290, 20, 100, 176
-    xs = (W - (4 * cw + 3 * gap)) / 2
+    c.add(c.text(28 if MOB else 36, 52, "Competitive Programming", "bg800", 27 if MOB else 30, TEXT) + c.text(28 if MOB else 36, 76, "problem solving across four platforms", "fm", 13 if not MOB else 12, MUTED))
+    cw, gap, y0, ch = (380, 20, 100, 176) if MOB else (290, 20, 100, 176)
+    xs = (MW - cw) / 2 if MOB else (W - (4 * cw + 3 * gap)) / 2
     targets = {"leetcode": 300, "codechef": 200, "geeksforgeeks": 300, "hackerrank": 150}
     c.style("@keyframes fl2{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.cpf{animation:fl2 4.4s ease-in-out infinite}"
             "@keyframes bar{0%{transform:scaleX(0)}35%,100%{transform:scaleX(1)}}.pb{transform-box:fill-box;transform-origin:left center;animation:bar 3s ease-out both}")
     for i, p in enumerate(PLATFORMS):
-        x = xs + i * (cw + gap)
+        x = xs if MOB else xs + i * (cw + gap)
+        y0 = 100 + i * 196 if MOB else 100
         col = ACC[p["color"]]
         known = p["user"] is not None
         cnt = p["count"]
@@ -1562,13 +1617,23 @@ def card_cp(D):
 
 # ----------------------------------------------------------------------------- 11 PROJECT CARDS
 def card_project(i, p):
-    c = Card(f"11-project-{i + 1}", HALF, 270, f"Project: {p['name']}", desc=p["desc"])
+    PW = MW if MOB else HALF
+    lines = wrap(p["desc"], "bg500", 17, PW - 70)
+    nl = 3 if MOB else 2
+    if len(lines) > nl:
+        l2 = lines[nl - 1]
+        while tw(l2 + "...", "bg500", 17) > PW - 70 and " " in l2:
+            l2 = l2.rsplit(" ", 1)[0]
+        lines = lines[:nl - 1] + [l2.rstrip(",.;:") + "..."]
+    yo = 26 * (len(lines) - 2) if MOB else 0
+    PH = 270 + yo
+    c = Card(f"11-project-{i + 1}", PW, PH, f"Project: {p['name']}", desc=p["desc"])
     base_css(c)
     shine_defs(c)
     col = ACC[p["color"]]
-    c.add(f'<rect x="1" y="1" width="{HALF - 2}" height="268" rx="18" fill="{col}"/>')
-    c.d('<clipPath id="pwm"><rect x="1" y="1" width="628" height="268" rx="18"/></clipPath>')
-    c.add(f'<g clip-path="url(#pwm)"><g opacity=".1">{icon(p["tech"][0], HALF - 190, 110, 230, BG)}</g></g>')
+    c.add(f'<rect x="1" y="1" width="{PW - 2}" height="{PH - 2}" rx="18" fill="{col}"/>')
+    c.d(f'<clipPath id="pwm"><rect x="1" y="1" width="{PW - 2}" height="{PH - 2}" rx="18"/></clipPath>')
+    c.add(f'<g clip-path="url(#pwm)"><g opacity=".1">{icon(p["tech"][0], PW - 190, 110 + yo // 2, 230, BG)}</g></g>')
     # repo glyph + name + public chip
     c.add(line_icon("book", 28, 26, 24, BG))
     c.add(c.text(62, 46, p["name"], "bg800", 24, BG))
@@ -1576,32 +1641,26 @@ def card_project(i, p):
     c.add(f'<rect x="{f2(chip_x)}" y="28" width="58" height="24" rx="12" fill="none" stroke="{BG}" stroke-opacity=".55" stroke-width="1.5"/>'
           + c.text(chip_x + 29, 45, "Public", "fm", 12, BG, "middle"))
     # two line description
-    lines = wrap(p["desc"], "bg500", 17, HALF - 70)
-    if len(lines) > 2:
-        l2 = lines[1]
-        while tw(l2 + "...", "bg500", 17) > HALF - 70 and " " in l2:
-            l2 = l2.rsplit(" ", 1)[0]
-        lines = [lines[0], l2.rstrip(",.;:") + "..."]
     for k, l in enumerate(lines):
         c.add(c.text(32, 98 + k * 26, l, "bg500", 17, BG))
     # language pill
     lname, lcol = p["lang"]
     pw = tw(lname, "fm", 13) + 44
-    c.add(f'<rect x="32" y="158" width="{f2(pw)}" height="30" rx="15" fill="{BG}" fill-opacity=".14"/>'
-          f'<circle cx="50" cy="173" r="6" fill="{lcol}" stroke="{BG}" stroke-width="1.5"/>'
-          + c.text(64, 178, lname, "fm", 13, BG))
+    c.add(f'<rect x="32" y="{158 + yo}" width="{f2(pw)}" height="30" rx="15" fill="{BG}" fill-opacity=".14"/>'
+          f'<circle cx="50" cy="{173 + yo}" r="6" fill="{lcol}" stroke="{BG}" stroke-width="1.5"/>'
+          + c.text(64, 178 + yo, lname, "fm", 13, BG))
     # tech logo chips
     cx = 32
     for slug in p["tech"][:6]:
-        c.add(f'<circle cx="{cx + 19}" cy="226" r="19" fill="{BG}"/>' + icon(slug, cx + 19 - 11, 226 - 11, 22, on_dark(ICONS[slug]["color"]) if slug not in ("github",) else "#F4EFE6"))
+        c.add(f'<circle cx="{cx + 19}" cy="{226 + yo}" r="19" fill="{BG}"/>' + icon(slug, cx + 19 - 11, 226 + yo - 11, 22, on_dark(ICONS[slug]["color"]) if slug not in ("github",) else "#F4EFE6"))
         cx += 44
-    c.add(shine(c, 1, 1, HALF - 2, 268, 18, f"pj{i}", i * .9, 7))
+    c.add(shine(c, 1, 1, PW - 2, PH - 2, 18, f"pj{i}", i * .9, 7))
     c.save(False)
 
 
 # ----------------------------------------------------------------------------- 12 LINK BUTTONS + FOOTER
 def card_button(i, slug, label, url):
-    bw, bh = 172, 92
+    bw, bh = (100, 100) if MOB else (172, 92)
     c = Card(f"12-link-{i + 1}-{label.lower()}", bw, bh, f"{label} link button", desc=f"Link to {label}.")
     base_css(c)
     acc = [TANG, BUTTER, SAGE, BLUSH][i % 4]
@@ -1612,19 +1671,44 @@ def card_button(i, slug, label, url):
             "@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}.hop{animation:hop 3.2s ease-in-out infinite}")
     c.add(f'<rect x="1" y="1" width="{bw - 2}" height="{bh - 2}" rx="16" fill="#17191C" stroke="{BORDER}"/>')
     col = on_dark(ICONS[slug]["color"]) if slug != "github" else TEXT
-    c.add(f'<g class="hop" style="animation-delay:{-i * .4}s">{icon(slug, bw / 2 - 15, 14, 30, col)}</g>')
-    c.add(c.text(bw / 2, 66, label, "bg700", 15 if len(label) < 11 else 13.5, TEXT, "middle"))
-    c.add(f'<rect class="glow" x="{bw / 2 - 40}" y="77" width="80" height="3" rx="1.5" fill="{acc}" filter="url(#gl)" style="animation-delay:{-i * .35}s"/>'
-          f'<rect x="{bw / 2 - 40}" y="77.5" width="80" height="2" rx="1" fill="url(#ul)"/>')
+    if MOB:
+        c.add(f'<g class="hop" style="animation-delay:{-i * .4}s">{icon(slug, bw / 2 - 28, 18, 56, col)}</g>')
+    else:
+        c.add(f'<g class="hop" style="animation-delay:{-i * .4}s">{icon(slug, bw / 2 - 15, 14, 30, col)}</g>')
+        c.add(c.text(bw / 2, 66, label, "bg700", 15 if len(label) < 11 else 13.5, TEXT, "middle"))
+    gy_ = 86 if MOB else 77
+    c.add(f'<rect class="glow" x="{bw / 2 - 40}" y="{gy_}" width="80" height="3" rx="1.5" fill="{acc}" filter="url(#gl)" style="animation-delay:{-i * .35}s"/>'
+          f'<rect x="{bw / 2 - 40}" y="{gy_ + .5}" width="80" height="2" rx="1" fill="url(#ul)"/>')
     c.save(False)
 
 
 def card_footer(D):
-    H = 120
-    c = Card("12-footer", W, H, "Footer", desc=FOOTER_TEXT)
+    H = 130 if MOB else 120
+    c = Card("12-footer", MW if MOB else W, H, "Footer", desc=FOOTER_TEXT)
     base_css(c)
     c.add(c.frame())
     fs = 24
+    if MOB:
+        fs = 15
+        adv_ = tw("M", "fm", fs)
+        words, lines_, cur_ = ("$ " + FOOTER_TEXT).split(" "), [], ""
+        for w_ in words:
+            if len(cur_ + " " + w_) * adv_ > MW - 56 and cur_:
+                lines_.append(cur_); cur_ = w_
+            else:
+                cur_ = (cur_ + " " + w_).strip()
+        lines_.append(cur_)
+        ly0 = 58 if len(lines_) > 1 else 72
+        for k, l_ in enumerate(lines_):
+            if k == 0:
+                c.add(c.text(28, ly0, "$", "fm", fs, TANG) + c.text(28 + adv_ * 2, ly0, l_[2:], "fm", fs, TEXT))
+            else:
+                c.add(c.text(28, ly0 + k * 28, l_, "fm", fs, TEXT))
+        endx = 28 + adv_ * (len(lines_[-1]) + (0 if len(lines_) > 1 else 0))
+        c.add(f'<rect class="cur" x="{f2(endx + adv_ * .4)}" y="{ly0 + (len(lines_) - 1) * 28 - fs + 3}" width="{f2(adv_)}" height="{fs + 2}" rx="2" fill="{TANG}"/>')
+        c.style(".cur{animation:blink 1s steps(1) infinite}")
+        c.save(False)
+        return
     full = "$ " + FOOTER_TEXT
     n = len(full)
     adv = tw("M", "fm", fs)
@@ -1661,17 +1745,75 @@ def cards_misc(D):
     card_footer(D)
 
 
+
+# ----------------------------------------------------------------------------- COMPOSE (pairs become one image so phones can swap them)
+def _prefixed(inner, p):
+    """Make ids, classes and keyframes of one card unique so several cards can share a document."""
+    ids = set(re.findall(r'\bid="([^"]+)"', inner))
+    inner = re.sub(r'\bid="([^"]+)"', lambda m: f'id="{p}{m.group(1)}"', inner)
+    inner = re.sub(r'url\(#([^)]+)\)', lambda m: f'url(#{p}{m.group(1)})' if m.group(1) in ids else m.group(0), inner)
+    inner = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{p}{m.group(1)}"' if m.group(1) in ids else m.group(0), inner)
+    classes = set()
+    for m in re.finditer(r'\bclass="([^"]+)"', inner):
+        classes.update(m.group(1).split())
+    inner = re.sub(r'\bclass="([^"]+)"', lambda m: 'class="' + " ".join(p + k for k in m.group(1).split()) + '"', inner)
+    kfs = set(re.findall(r'@keyframes\s+([\w-]+)', inner))
+
+    def fix_style(m):
+        css = m.group(2)
+        for k in sorted(classes, key=len, reverse=True):
+            css = re.sub(r'(?<![\w-])\.' + re.escape(k) + r'(?![\w-])', '.' + p + k, css)
+        return m.group(1) + css + m.group(3)
+    inner = re.sub(r'(<style[^>]*>)(.*?)(</style>)', fix_style, inner, flags=re.S)
+    for k in sorted(kfs, key=len, reverse=True):
+        inner = re.sub(r'@keyframes\s+' + re.escape(k) + r'(?![\w-])', f'@keyframes {p}{k}', inner)
+        inner = re.sub(r'(animation(?:-name)?\s*:\s*)' + re.escape(k) + r'(?![\w-])', lambda m: m.group(1) + p + k, inner)
+    return inner
+
+
+def compose(out_name, title, parts, horizontal, gap=20):
+    pieces, x, y, W_, H_ = [], 0, 0, 0, 0
+    for i, name in enumerate(parts):
+        raw = (OUT / f"{name}.svg").read_text(encoding="utf-8")
+        head = re.match(r'<svg[^>]*>', raw).group(0)
+        w = int(re.search(r'\bwidth="(\d+)"', head).group(1))
+        h = int(re.search(r'\bheight="(\d+)"', head).group(1))
+        inner = raw[len(head):raw.rindex("</svg>")]
+        inner = re.sub(r'<title id="t">.*?</title><desc id="d">.*?</desc>', "", inner, flags=re.S)
+        pieces.append(f'<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{_prefixed(inner, f"p{i}_")}</svg>')
+        W_, H_ = (x + w, max(H_, h)) if horizontal else (max(W_, w), y + h)
+        if horizontal: x += w + gap
+        else: y += h + gap
+        (OUT / f"{name}.svg").unlink()
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W_} {H_}" width="{W_}" height="{H_}" role="img" aria-label="{esc(title)}">'
+           f'<title>{esc(title)}</title>' + "".join(pieces) + "</svg>")
+    (OUT / f"{out_name}.svg").write_text(svg, encoding="utf-8")
+
+
+def compose_all():
+    compose("04-stats-languages", "GitHub stats and most used languages", ["04a-stats", "04b-languages"], True)
+    compose("11-projects-a", "Projects", ["11-project-1", "11-project-2"], True)
+    compose("11-projects-b", "Projects", ["11-project-3", "11-project-4"], True)
+    compose("m-04-stats-languages", "GitHub stats and most used languages", ["m-04a-stats", "m-04b-languages"], False)
+    compose("m-11-projects-a", "Projects", ["m-11-project-1", "m-11-project-2"], False)
+    compose("m-11-projects-b", "Projects", ["m-11-project-3", "m-11-project-4"], False)
+
 # ----------------------------------------------------------------------------- main
 def main():
     print(f"profile cards for @{USER}  (static={STATIC}, live={'yes' if TOKEN else 'no'})")
     D = get_data()
     if D["sample"]:
         print("  using SAMPLE data (set GITHUB_TOKEN for real numbers)")
-    for fn in CARDS:
-        fn(D)
+    global MOB
+    for MOB in (False, True):
+        for fn in CARDS:
+            if MOB and fn.__name__ not in PHONE: continue
+            fn(D)
+    if not STATIC: compose_all()
     print("fonts:", FONT_SOURCES_USED)
 
 
+PHONE = {"card_header", "card_about", "card_stack", "card_stats", "card_languages", "card_streak", "card_tetris", "card_activity", "card_trophies", "card_achievements", "card_cp", "cards_misc"}
 CARDS = [card_header, card_about, card_stack, card_stats, card_languages, card_streak, card_tetris, card_activity, card_trophies, card_achievements, card_cp, cards_misc]
 
 if __name__ == "__main__":
