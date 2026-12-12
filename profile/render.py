@@ -1794,9 +1794,6 @@ def compose_all():
     compose("04-stats-languages", "GitHub stats and most used languages", ["04a-stats", "04b-languages"], True)
     compose("11-projects-a", "Projects", ["11-project-1", "11-project-2"], True)
     compose("11-projects-b", "Projects", ["11-project-3", "11-project-4"], True)
-    compose("m-04-stats-languages", "GitHub stats and most used languages", ["m-04a-stats", "m-04b-languages"], False)
-    compose("m-11-projects-a", "Projects", ["m-11-project-1", "m-11-project-2"], False)
-    compose("m-11-projects-b", "Projects", ["m-11-project-3", "m-11-project-4"], False)
 
 # ----------------------------------------------------------------------------- main
 def main():
@@ -1805,15 +1802,13 @@ def main():
     if D["sample"]:
         print("  using SAMPLE data (set GITHUB_TOKEN for real numbers)")
     global MOB
-    for MOB in (False, True):
-        for fn in CARDS:
-            if MOB and fn.__name__ not in PHONE: continue
-            fn(D)
+    MOB = False
+    for fn in CARDS:
+        fn(D)
     if not STATIC: compose_all()
     print("fonts:", FONT_SOURCES_USED)
 
 
-PHONE = {"card_header", "card_about", "card_stack", "card_stats", "card_languages", "card_streak", "card_tetris", "card_activity", "card_trophies", "card_achievements", "card_cp", "cards_misc"}
 CARDS = [card_header, card_about, card_stack, card_stats, card_languages, card_streak, card_tetris, card_activity, card_trophies, card_achievements, card_cp, cards_misc]
 
 if __name__ == "__main__":
